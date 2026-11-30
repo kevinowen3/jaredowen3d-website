@@ -6,6 +6,7 @@ Moved here on 2026-11-30 from the JaredSocialMediaApp project's notes, so all st
 
 ## Open to-dos
 
+- [ ] **Waiting on Fourthwall support: will future hat orders be held too?** On Sat 2026-11-28, support put a customer's order (#PUNFFLS0, one Jared Owen Hat, Navy, placed 2026-11-26) on hold because the embroidery design didn't meet Printful's rules, and sent an adjusted design for approval. ✅ Jared checked the approval sheet and **approved it on 2026-11-30**, so the order goes back into production. The same reply asked support to save the adjusted design to the hat product for every color, so future hat orders aren't held the same way. Waiting for their answer. If they say the product itself needs changing, update the hat's design in Fourthwall to match the approved version.
 - [ ] **Add the adult shirts to the YouTube channel's Store tab.** YouTube Studio → Earn → Shopping → the **Channel store** button at the bottom of the page (not Connected stores) → the custom selection. The custom selection was made on 2026-11-21, one tile per design plus the Mug and Poster. The adult shirts were left out then because their variants were still rejected. A custom selection probably doesn't add newly approved products by itself. To undo the custom selection: ⋮ → Back to auto selection.
 - [ ] **Rename the product URL `/products/copy-of-titanic-cutout-kids-t-shirt`** (it was made by duplicating a product, and Google shows it with that name). Renaming changes the link. Expect the product to show Pending on the merch shelf for a short time afterwards.
 - [ ] **Shop description** (Fourthwall → Settings → General) still reads like Fourthwall's generic default ("The official website and shop of Jared Owen…"). Google shows this text in search results, so write something specific.
@@ -25,6 +26,10 @@ Moved here on 2026-11-30 from the JaredSocialMediaApp project's notes, so all st
 - **YouTube merch shelf:** Fourthwall's own YouTube app (Fourthwall → Apps → YouTube product shelf). Fourthwall runs the Merchant Center account for the shop (Merchant ID 5902845062). Since 2026-11-22 all 15 products are approved.
   - **Rejection reasons** are only in Fourthwall: Apps → YouTube product shelf → click "N products rejected" → expand a product. YouTube Studio (Earn → Shopping → Connected stores) shows no reasons, and clicking a product there just opens the store.
   - The counts overlap: a product with any rejected variant counts as rejected. YouTube also lists each color (and sometimes size) as its own product, which is why YouTube Studio's product count (40) is higher than the store's (15).
+
+## Orders on hold
+
+Fourthwall has products made by partner factories such as Printful. If a factory decides a design won't print or embroider well (for example thin lines, small text, too many colors, or color gradients on embroidery), the order is put on hold. Fourthwall support then emails a "Design Alteration Approval Needed" message with an approval sheet showing the change. The order waits until someone replies, so answer these quickly: the customer has already paid and is waiting.
 
 ## Never do
 
