@@ -15,6 +15,7 @@ Moved here on 2026-11-30 from the JaredSocialMediaApp project's notes, so all st
 - [ ] **Backup logins.** Add Jared's other Google account as an owner in Search Console (Settings → Users and permissions) and as an Administrator in Google Analytics, so losing one login doesn't lock anyone out.
 - [ ] Alan confirms he can open the Google Analytics property at analytics.google.com.
 - [ ] Check what **Products and timestamps** (YouTube Studio → Earn → Shopping → Automation) tagged on the VCR and Nerf Gun videos. If it's affiliate items rather than merch, decide whether to keep it.
+- [ ] Optional, low priority: ask Fourthwall support (support@fourthwall.com) whether free listings on Google's Shopping tab can be turned on in the Merchant Center account they run for the shop. See the "Shopping tab" email under "Things that look wrong but aren't".
 - [ ] **Browsing-vs-buying report**, after a few weeks of data: Google Analytics → Explore → Funnel exploration, with the steps `page_view` → `view_item` → `add_to_cart` → `purchase`. Fourthwall's docs only list those events. Before adding a checkout step (`begin_checkout`), confirm the event exists with a test visit in Realtime or DebugView.
 
 ## How the store is connected
@@ -51,6 +52,8 @@ Products disappear from YouTube briefly after step 1. Afterwards, ask Fourthwall
 ## Things that look wrong but aren't
 
 - **Search Console "structured data issues" emails** (Merchant listings missing `hasMerchantReturnPolicy` / `shippingDetails`; Product snippets missing `review` / `aggregateRating`). These are about Fourthwall's product markup on the store pages, not this repo, and need no action. They say "jaredowen3d.com" only because the Domain property covers `store.`. Fourthwall's article "How SEO works for your Fourthwall shop" covers them.
+- **Search Console "Your products aren't on the Search Shopping tab" email** (first received 2026-11-30, said 55 products). It's about Google's free Shopping-tab listings, which are separate from the YouTube merch shelf. The count is higher than 15 because Google counts each color and size as its own product. **Don't click "Get started"**: it leads to connecting a Merchant Center account (see "Never do"). The only safe route is asking Fourthwall, which is an optional to-do above.
+- **Search Console "New reasons prevent pages from being indexed" email** (received 2026-11-30, listing alternate/canonical, redirect, duplicate, 404 and noindex). Every reason on it is one of the normal or false-alarm cases in the indexing check at the top of this file, so it needs no action. Only look closer if a later email names a reason not covered there (for example "Server error (5xx)" or "Blocked by robots.txt").
 - **`jared-owen-shop.fourthwall.com` showing up in Google** is harmless; its pages point to the custom domain.
 - **Search Console's "Excluded by 'noindex' tag" lists `store.jaredowen3d.com/platform/creators/handoff/start`.** That's Fourthwall's sign-in link for the shop owner, which Fourthwall correctly keeps out of Google. It's not a product, so leave it alone (checked 2026-11-30).
 - **Deleted products** can be cleared from Google faster with Search Console → Removals.
