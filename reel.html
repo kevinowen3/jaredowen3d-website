@@ -29,28 +29,155 @@
       height: 100%;
       object-fit: contain;
       background: #000;
+    }
+
+    /* Time strip. Two layouts, chosen in JS by whether the letterbox below the
+       picture is tall enough to hold it:
+       .below  — sits just under the picture, always visible (phone held upright)
+       default — overlays the bottom of the picture and auto-hides (landscape, full screen) */
+    .bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 1.5rem max(0.75rem, env(safe-area-inset-right)) max(0.5rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.8));
+      color: #fff;
+      font: 600 0.95rem/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-variant-numeric: tabular-nums;
+      transition: opacity 0.3s;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .bar.below {
+      bottom: auto;
+      padding-top: 0.5rem;
+      background: #000;
+    }
+    .bar.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .bar button {
+      flex: none;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: none;
+      color: #fff;
+      display: grid;
+      place-items: center;
       cursor: pointer;
+    }
+    .bar button:hover,
+    .bar button:focus-visible {
+      background: #2a2a2a;
+    }
+    .bar svg {
+      width: 26px;
+      height: 26px;
+      fill: currentColor;
+    }
+    .time {
+      flex: none;
+      min-width: 2.6em;
+      text-align: center;
+    }
+
+    /* Scrubber. --pct is set from JS so the played part of the track is filled. */
+    .seek {
+      --pct: 0%;
+      flex: 1;
+      min-width: 0;
+      height: 44px; /* full-height touch target; the visible track is thinner */
+      margin: 0;
+      background: transparent;
+      cursor: pointer;
+      -webkit-appearance: none;
+      appearance: none;
+      touch-action: none; /* dragging the scrubber must not scroll or zoom the page */
+    }
+    .seek::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, #8fb6ff var(--pct), #5a5a5a var(--pct));
+    }
+    .seek::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      margin-top: -7px;
+      border-radius: 50%;
+      background: #fff;
+    }
+    .seek::-moz-range-track {
+      height: 6px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, #8fb6ff var(--pct), #5a5a5a var(--pct));
+    }
+    .seek::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border: 0;
+      border-radius: 50%;
+      background: #fff;
+    }
+    .seek:focus-visible {
+      outline: 2px solid #8fb6ff;
+      outline-offset: 2px;
     }
   </style>
 </head>
 <body>
-  <video id="reel" autoplay muted playsinline loop preload="auto" poster="assets/hero-poster.jpg" aria-label="Jared Owen 3D animation reel. Tap for full screen.">
+  <video id="reel" autoplay muted playsinline loop preload="auto" poster="assets/hero-poster.jpg" aria-label="Jared Owen 3D animation reel">
     <source src="assets/hero-loop.mp4" type="video/mp4" />
     <track kind="captions" src="assets/hero-captions.vtt" srclang="en" label="English" default />
     <track kind="descriptions" src="assets/hero-descriptions.vtt" srclang="en" label="English descriptions" />
   </video>
 
+  <div class="bar" id="bar">
+    <button type="button" id="play" aria-label="Pause">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-icon" d="M6 5h4v14H6zM14 5h4v14h-4z" /></svg>
+    </button>
+    <span class="time" id="cur">0:00</span>
+    <input class="seek" id="seek" type="range" min="0" max="30" step="0.01" value="0" aria-label="Seek" />
+    <span class="time" id="dur">0:30</span>
+    <button type="button" id="fs" aria-label="Full screen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5v2H6v3zm11-5h5v5h-2V6h-3zM4 15h2v3h3v2H4zm14 0h2v5h-5v-2h3z" /></svg>
+    </button>
+  </div>
+
   <script>
     (function () {
       const v = document.getElementById('reel');
+      const bar = document.getElementById('bar');
+      const playBtn = document.getElementById('play');
+      const playIcon = document.getElementById('play-icon');
+      const seek = document.getElementById('seek');
+      const cur = document.getElementById('cur');
+      const dur = document.getElementById('dur');
+      const fsBtn = document.getElementById('fs');
+
+      const PAUSE_PATH = 'M6 5h4v14H6zM14 5h4v14h-4z';
+      const PLAY_PATH = 'M8 5v14l11-7z';
+      const HIDE_AFTER_MS = 3000;
+      const KEY_SKIP_S = 5;
+
       v.muted = true;
 
-      const tryPlay = () => v.play().catch(err => console.warn('autoplay blocked, will start on first tap:', err));
+      // Set once the viewer pauses on purpose, so a tap on the video doesn't undo it.
+      let userPaused = false;
+      const tryPlay = () => v.play().catch(err => console.warn('autoplay blocked, waiting for a tap:', err));
       tryPlay();
-      v.addEventListener('canplay', tryPlay, { once: true });
+      v.addEventListener('canplay', () => { if (!userPaused) tryPlay(); }, { once: true });
       v.addEventListener('error', () => console.error('video failed to load:', v.currentSrc, v.error));
 
-      // Keep the phone's screen from dimming while the reel is being shown.
+      // ---- Keep the phone's screen from dimming while the reel is shown ----
       // Wake locks are released whenever the page is hidden, so re-acquire on return.
       let wakeLock = null;
       async function keepAwake() {
@@ -64,12 +191,82 @@
       }
       keepAwake();
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') { keepAwake(); tryPlay(); }
+        if (document.visibilityState === 'visible') {
+          keepAwake();
+          if (!userPaused) tryPlay();
+        }
       });
 
-      // Tap toggles full screen. Android/desktop can full-screen the whole page and
-      // lock to landscape; iPhone Safari can only full-screen a <video> element itself,
-      // via its native player (webkitEnterFullscreen).
+      // ---- Time display and scrubber ----
+      const fmt = s => {
+        s = Math.max(0, Math.floor(s || 0));
+        return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+      };
+      function paintSeek(t) {
+        const max = +seek.max || 1;
+        seek.value = t;
+        seek.style.setProperty('--pct', (t / max * 100) + '%');
+        cur.textContent = fmt(t);
+        seek.setAttribute('aria-valuetext', fmt(t) + ' of ' + fmt(max));
+      }
+      v.addEventListener('loadedmetadata', () => {
+        seek.max = v.duration;
+        dur.textContent = fmt(v.duration);
+        layout();
+      });
+
+      // timeupdate fires only ~4 times a second, which makes the bar step visibly;
+      // a frame loop keeps it moving smoothly.
+      let scrubbing = false;
+      (function tick() {
+        if (!scrubbing) paintSeek(v.currentTime);
+        requestAnimationFrame(tick);
+      })();
+
+      // Pause while dragging so the picture follows the finger, then resume.
+      let resumeAfterScrub = false;
+      function startScrub() {
+        if (scrubbing) return;
+        scrubbing = true;
+        resumeAfterScrub = !v.paused;
+        v.pause();
+        showBar();
+      }
+      function endScrub() {
+        if (!scrubbing) return;
+        scrubbing = false;
+        if (resumeAfterScrub) tryPlay();
+        showBar();
+      }
+      seek.addEventListener('pointerdown', startScrub);
+      seek.addEventListener('input', () => {
+        startScrub();
+        v.currentTime = +seek.value;
+        paintSeek(+seek.value);
+      });
+      // A plain tap on the scrubber can end without a change event, so listen for all three.
+      seek.addEventListener('change', endScrub);
+      seek.addEventListener('pointerup', endScrub);
+      seek.addEventListener('pointercancel', endScrub);
+
+      // ---- Play / pause ----
+      function togglePlay() {
+        if (v.paused) { userPaused = false; tryPlay(); }
+        else { userPaused = true; v.pause(); }
+      }
+      function syncPlayIcon() {
+        playIcon.setAttribute('d', v.paused ? PLAY_PATH : PAUSE_PATH);
+        playBtn.setAttribute('aria-label', v.paused ? 'Play' : 'Pause');
+        showBar();
+      }
+      v.addEventListener('play', syncPlayIcon);
+      v.addEventListener('pause', syncPlayIcon);
+      playBtn.addEventListener('click', () => { togglePlay(); keepAwake(); });
+
+      // ---- Full screen ----
+      // Android/desktop can full-screen the whole page (keeping this strip) and lock
+      // to landscape. iPhone Safari can only full-screen a <video> element, which opens
+      // its native player; that player has its own scrubber.
       function toggleFullscreen() {
         const root = document.documentElement;
         if (document.fullscreenElement || document.webkitFullscreenElement) {
@@ -86,11 +283,74 @@
           v.webkitEnterFullscreen();
         }
       }
+      fsBtn.addEventListener('click', () => { toggleFullscreen(); keepAwake(); });
 
+      // ---- Strip placement and auto-hide ----
+      let overlaid = true;
+      function layout() {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const ratio = v.videoWidth ? v.videoHeight / v.videoWidth : 9 / 16;
+        const shownH = Math.min(vh, vw * ratio);
+        const pictureBottom = (vh + shownH) / 2;
+        bar.classList.add('below');           // measure in the compact layout
+        const fits = vh - pictureBottom >= bar.offsetHeight;
+        overlaid = !fits;
+        bar.classList.toggle('below', fits);
+        bar.style.top = fits ? pictureBottom + 'px' : '';
+        showBar();
+      }
+      let hideTimer = null;
+      // A tapped button keeps focus on phones, so "a control has focus" alone would
+      // pin the strip open forever; only keyboard focus should keep it up.
+      let usingKeyboard = false;
+      document.addEventListener('keydown', () => { usingKeyboard = true; }, true);
+      document.addEventListener('pointerdown', () => { usingKeyboard = false; }, true);
+      function showBar() {
+        bar.classList.remove('hidden');
+        clearTimeout(hideTimer);
+        if (overlaid && !v.paused && !scrubbing) {
+          hideTimer = setTimeout(() => {
+            if (!(usingKeyboard && bar.contains(document.activeElement))) bar.classList.add('hidden');
+          }, HIDE_AFTER_MS);
+        }
+      }
+      function hideBar() {
+        clearTimeout(hideTimer);
+        if (overlaid && !v.paused) bar.classList.add('hidden');
+      }
+      window.addEventListener('resize', layout);
+      document.addEventListener('fullscreenchange', layout);
+      layout();
+
+      // Tap on the picture: start it if autoplay was blocked, otherwise show/hide the strip.
       v.addEventListener('click', () => {
-        tryPlay();
         keepAwake();
-        toggleFullscreen();
+        if (v.paused && !userPaused) { tryPlay(); return; }
+        if (bar.classList.contains('hidden')) showBar(); else hideBar();
+      });
+      // Desktop: moving the mouse brings the strip back.
+      document.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') showBar(); });
+      bar.addEventListener('focusin', showBar);
+
+      // ---- Keyboard (desktop) ----
+      document.addEventListener('keydown', e => {
+        // Let Space/Enter activate a focused button normally.
+        if (e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
+        const d = +seek.max || v.duration || 0;
+        // Wrap at the ends, since the reel loops.
+        const jump = s => { v.currentTime = ((v.currentTime + s) % d + d) % d; };
+        switch (e.key) {
+          case ' ':
+          case 'k': togglePlay(); break;
+          case 'ArrowLeft': jump(-KEY_SKIP_S); break;
+          case 'ArrowRight': jump(KEY_SKIP_S); break;
+          case 'f': toggleFullscreen(); break;
+          default: return;
+        }
+        // Also stops the scrubber's own arrow-key handling, which moves in 0.01s steps.
+        e.preventDefault();
+        showBar();
       });
     })();
   </script>
